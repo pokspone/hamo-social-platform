@@ -1,38 +1,62 @@
-# دليل تشغيل PHANTOM VOICE — النسخة المتكاملة V0.4
+# PHANTOM VOICE V0.6 — إصلاح تشغيل Railway وتسجيل الحساب
 
-## قبل أي رفع
-**لا ترسل API Secret هنا ولا تضعه في ملفات الواجهة.** لأن API Key الذي سبق مشاركته في المحادثة أصبح مكشوفًا، الأفضل إنشاء API Key جديد من لوحة LiveKit ثم وضع الزوج الجديد (Key + Secret) في Railway فقط.
+## مهم: بنية المستودع
+هذه الحزمة مرتبة بنفس بنية مستودع GitHub الحالي:
+- الواجهة في جذر المستودع: `index.html`, `css/`, `js/`.
+- Backend في: `backend/backend/`.
 
-## 1) إعداد Supabase
-1. افتح مشروع Supabase.
+## 1) إعداد Railway — نفّذ هذه الخطوات بالترتيب
+1. افتح خدمة `hamo-social-platform` ثم Settings → Source.
+2. اجعل **Root Directory** بالضبط: `/backend/backend`.
+3. اجعل Start Command: `npm start` (أو اتركه فارغًا ليستخدم `scripts.start` من package.json).
+4. في Variables أضف المتغيرات التالية بأسمائها حرفيًا:
+
+| Variable | القيمة |
+|---|---|
+| `SUPABASE_URL` | `https://jweovbglwiztbtllzorj.supabase.co` |
+| `SUPABASE_SERVICE_ROLE_KEY` | مفتاح Supabase السري Secret/service_role من إعدادات API — لا ترسله لأحد ولا تضعه في الواجهة |
+| `SUPABASE_ANON_KEY` | مفتاح Supabase العام Publishable الذي يبدأ غالبًا بـ `sb_publishable_` أو anon legacy |
+| `FRONTEND_ORIGIN` | رابط Vercel النهائي للواجهة، مثل `https://YOUR-APP.vercel.app` |
+| `NODE_ENV` | `production` |
+
+5. للصوت المباشر أضف كذلك:
+   - `LIVEKIT_URL` = رابط `wss://...` من LiveKit
+   - `LIVEKIT_API_KEY` = LiveKit API Key
+   - `LIVEKIT_API_SECRET` = LiveKit API Secret المطابق
+
+   عدم إعداد LiveKit لن يمنع تشغيل السيرفر أو تسجيل الحساب؛ فقط إصدار توكن الصوت سيعيد `LIVEKIT_NOT_CONFIGURED` إلى أن تضيف المتغيرات الثلاثة.
+
+**توافق أسماء المفاتيح:** الكود يقبل أيضًا `SUPABASE_PUBLISHABLE_KEY` أو `SUPABASE_KEY` كمفتاح Auth عام بديل، ويقبل `SUPABASE_SECRET_KEY` بدل `SUPABASE_SERVICE_ROLE_KEY`. الأفضل استخدام الأسماء الأساسية في الجدول.
+
+## 2) Supabase SQL
+1. افتح مشروع Supabase نفسه.
 2. افتح SQL Editor.
-3. انسخ محتوى `backend/supabase/schema.sql` كاملًا وشغّله.
-4. من Project Settings / API انسخ المفتاح السري Service Role إلى Railway فقط. انسخ كذلك المفتاح العام Publishable/Anon لإعداد `SUPABASE_ANON_KEY` في Railway.
+3. شغّل الملف كاملًا: `backend/backend/supabase/schema.sql`.
+4. في Authentication → URL Configuration، أضف رابط Vercel إلى Site URL / Redirect URLs عند الحاجة.
+5. راجع Authentication → Providers وتأكد أن Email provider مفعّل. إذا كان تأكيد البريد مفعّلًا، يجب على المستخدم تأكيد البريد قبل أول دخول.
 
-## 2) إعداد Railway Backend
-1. افتح خدمة Railway المرتبطة بمستودع GitHub.
-2. اجعل Root Directory = `/backend` إذا كان المستودع يحتوي مجلد backend في الجذر.
-3. أضف المتغيرات التالية في Variables:
-   - `SUPABASE_URL` = رابط مشروع Supabase
-   - `SUPABASE_SERVICE_ROLE_KEY` = Service Role Secret (سري)
-   - `SUPABASE_ANON_KEY` = Publishable/Anon key
-   - `LIVEKIT_URL` = عنوان wss الخاص بمشروع LiveKit
-   - `LIVEKIT_API_KEY` = API Key الجديد
-   - `LIVEKIT_API_SECRET` = API Secret المطابق (سري)
-   - `FRONTEND_ORIGIN` = رابط Vercel بعد نشر الواجهة
-   - `NODE_ENV` = `production`
-   - `PORT` = `3000` (Railway غالبًا يمرر PORT تلقائيًا)
-4. Start Command: `npm start`.
-5. بعد نجاح النشر افتح `https://hamo-social-platform-production.up.railway.app/health` وتأكد أن الرد يحتوي `ok: true`.
+## 3) ارفع التحديث إلى GitHub من الهاتف
+ارفع محتويات هذه الحزمة إلى جذر المستودع `pokspone/hamo-social-platform` مع استبدال الملفات القديمة، مع الحفاظ على المسارات كما هي. لا ترفع `node_modules` أو `.env` أو أي مفاتيح سرية.
 
-## 3) رفع الواجهة على Vercel
-ارفع محتويات مجلد `PHANTOM-VOICE` (وليس ملف ZIP نفسه) كمشروع Static إلى Vercel. لا تضع مجلد backend ضمن نشر الواجهة إذا كان Railway ينشره من Root Directory منفصل.
+بعد الرفع، Railway سيبدأ Deploy تلقائيًا. افتح Deployments وانتظر `SUCCESS`.
 
-## 4) اختبار الحساب والغرف
-الـ API الحالي يدعم إنشاء حساب بالبريد وكلمة المرور، تسجيل الدخول، قراءة الحساب الحالي، إنشاء/عرض الغرف، وإصدار LiveKit Token من الخادم. يجب أولًا نجاح `/health` وتشغيل SQL Schema وإعداد متغيرات Railway.
+## 4) اختبار Backend
+افتح:
+`https://hamo-social-platform-production.up.railway.app/health`
 
-## ملاحظات صريحة عن حالة النسخة
-- واجهة التطبيق الأصلية ما زالت تحتوي أجزاء عرض تجريبية في المحفظة والهدايا وVIP والدعم ولوحة الإدارة.
-- الصوت المباشر يحتاج توصيل واجهة LiveKit Client SDK وأحداث المقاعد/المايك؛ إصدار Token من Backend وحده لا يشغّل الصوت تلقائيًا.
-- لا يوجد نظام دفع أو شحن حقيقي أو تحويل أرباح.
-- لا تمنح حسابك دور Owner يدويًا من المتصفح. ترقية الدور يجب أن تتم من قاعدة البيانات بواسطة مالك المشروع بعد التحقق من هوية الحساب.
+المتوقع JSON فيه `"ok": true` و`"database": "configured"`. إذا ظهر `livekit: "not_configured"` فهذا لا يمنع تسجيل الحساب؛ أضف متغيرات LiveKit لاحقًا للصوت.
+
+ثم اختبر من الواجهة على Vercel:
+1. أنشئ حسابًا ببريد صحيح وكلمة مرور 8 أحرف على الأقل واسم مستخدم 3–24 حرفًا إنجليزيًا/أرقامًا/شرطة سفلية.
+2. إذا ظهرت رسالة تأكيد البريد، افتح البريد واضغط التأكيد.
+3. ارجع للواجهة وسجّل الدخول بنفس البريد وكلمة المرور.
+
+## 5) Vercel Frontend
+- Framework Preset: Other
+- Root Directory: `./`
+- Build Command: اتركه فارغًا
+- Output Directory: `.`
+- لا تجعل Root Directory هو مجلد backend.
+
+## حدود يجب معرفتها بوضوح
+هذه النسخة تصلح إعدادات بدء Backend وتسجيل/دخول Supabase، وواجهات API للملف الشخصي والغرف وإصدار LiveKit token. بعض أقسام الواجهة (الرصيد والهدايا وVIP والوكالات والدعم ولوحة الإدارة) ما زالت تجريبية/محلية، كما أن توصيل المايك والبث الحي من الواجهة لم يكتمل بمجرد تشغيل Backend. لا تعتبرها معاملات مالية أو نظام إدارة إنتاجيًا.

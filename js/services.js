@@ -89,8 +89,7 @@ export async function apiRequest(path, options = {}) {
   return data;
 }
 
-// The following methods use the API contract documented for PHANTOM VOICE V0.2.
-// They remain dormant until matching routes are deployed on Railway.
+// Auth, profile, and room API methods target the V0.6 backend routes.
 export const api = {
   register: (payload) => apiRequest("/v1/auth/register", { method: "POST", body: JSON.stringify(payload) }),
   login: (payload) => apiRequest("/v1/auth/login", { method: "POST", body: JSON.stringify(payload) }),

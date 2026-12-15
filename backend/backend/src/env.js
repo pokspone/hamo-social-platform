@@ -1,4 +1,46 @@
 import 'dotenv/config';
-const required=['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY','SUPABASE_ANON_KEY','LIVEKIT_URL','LIVEKIT_API_KEY','LIVEKIT_API_SECRET'];
-export function validateEnv(){const missing=required.filter(k=>!process.env[k]);if(missing.length)throw new Error(`Missing required environment variables: ${missing.join(', ')}`);}
-export const env={port:Number(process.env.PORT||3000),nodeEnv:process.env.NODE_ENV||'development',frontendOrigin:process.env.FRONTEND_ORIGIN||'*',supabaseUrl:process.env.SUPABASE_URL,serviceRole:process.env.SUPABASE_SERVICE_ROLE_KEY,anonKey:process.env.SUPABASE_ANON_KEY,livekitUrl:process.env.LIVEKIT_URL,livekitKey:process.env.LIVEKIT_API_KEY,livekitSecret:process.env.LIVEKIT_API_SECRET};
+
+const first = (...values) => values.find((value) => typeof value === 'string' && value.trim())?.trim();
+
+// Supabase has both legacy anon/service_role JWT keys and newer publishable/secret keys.
+// Accept the common environment-variable names, but never expose server secrets to the browser.
+const supabaseUrl = first(process.env.SUPABASE_URL);
+const serviceRole = first(process.env.SUPABASE_SERVICE_ROLE_KEY, process.env.SUPABASE_SECRET_KEY);
+const anonKey = first(
+  process.env.SUPABASE_ANON_KEY,
+  process.env.SUPABASE_PUBLISHABLE_KEY,
+  process.env.SUPABASE_KEY
+);
+
+export const env = Object.freeze({
+  port: Number(process.env.PORT || 3000),
+  nodeEnv: process.env.NODE_ENV || 'production',
+  frontendOrigin: process.env.FRONTEND_ORIGIN || '*',
+  supabaseUrl,
+  serviceRole,
+  anonKey,
+  livekitUrl: first(process.env.LIVEKIT_URL),
+  livekitKey: first(process.env.LIVEKIT_API_KEY),
+  livekitSecret: first(process.env.LIVEKIT_API_SECRET)
+});
+
+export function validateEnv() {
+  const missing = [];
+  if (!env.supabaseUrl) missing.push('SUPABASE_URL');
+  if (!env.serviceRole) missing.push('SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_SECRET_KEY)');
+  if (!env.anonKey) missing.push('SUPABASE_ANON_KEY (or SUPABASE_PUBLISHABLE_KEY)');
+  if (missing.length) {
+    throw new Error(`Backend configuration incomplete. Add these Railway Variables: ${missing.join(', ')}`);
+  }
+  try {
+    const url = new URL(env.supabaseUrl);
+    if (url.protocol !== 'https:') throw new Error('SUPABASE_URL must use https://');
+  } catch {
+    throw new Error('SUPABASE_URL is invalid. Use the full https://<project-ref>.supabase.co URL.');
+  }
+  if (!Number.isInteger(env.port) || env.port < 1 || env.port > 65535) {
+    throw new Error('PORT must be a valid TCP port.');
+  }
+}
+
+export const livekitConfigured = Boolean(env.livekitUrl && env.livekitKey && env.livekitSecret);
