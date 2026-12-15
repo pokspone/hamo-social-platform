@@ -56,8 +56,10 @@ export async function apiRequest(path, options = {}) {
 // They remain dormant until matching routes are deployed on Railway.
 export const api = {
   register: (payload) => apiRequest("/v1/auth/register", { method: "POST", body: JSON.stringify(payload) }),
+  register: (payload) => apiRequest("/v1/auth/register", { method: "POST", body: JSON.stringify(payload) }),
   login: (payload) => apiRequest("/v1/auth/login", { method: "POST", body: JSON.stringify(payload) }),
   me: () => apiRequest("/v1/me"),
+  updateMe: (payload) => apiRequest("/v1/me", { method: "PATCH", body: JSON.stringify(payload) }),
   rooms: () => apiRequest("/v1/rooms"),
   createRoom: (payload) => apiRequest("/v1/rooms", { method: "POST", body: JSON.stringify(payload) }),
   livekitToken: (roomId) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/livekit-token`, { method: "POST" })

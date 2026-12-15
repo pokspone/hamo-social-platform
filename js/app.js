@@ -10,7 +10,8 @@ import {renderAgencies,renderHosts,addAgency} from "./models/agency.js";
 import {renderAdmin,bindAdmin} from "./models/admin.js";
 import {renderMessages,renderGifts,renderNotifications,renderSettings,renderLeaderboard,renderSupport} from "./models/misc.js";
 
-import {checkConnections} from "./services.js";
+import {checkConnections,api} from "./services.js";
+import {connectLiveRoom,toggleLiveMic,disconnectLiveRoom} from "./models/rooms.js";
 
 restore();
 
@@ -31,7 +32,65 @@ leaderboard:renderLeaderboard,
 support:renderSupport
 };
 
+function renderAuth(){
+  $("#view-root").innerHTML = `<section class="auth-screen"><div class="auth-card">
+    <div class="auth-mark">PHANTOM <b>VOICE</b></div><p class="eyebrow">REAL COMMUNITY · REAL ACCOUNTS</p>
+    <h1 id="auth-heading">مرحبًا بعودتك</h1><p class="page-subtitle">سجّل الدخول للوصول إلى مجتمع PHANTOM VOICE.</p>
+    <form id="auth-form" class="form-grid">
+      <div class="field full"><label>البريد الإلكتروني</label><input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></div>
+      <div class="field full"><label>كلمة المرور</label><input name="password" type="password" minlength="8" autocomplete="current-password" required placeholder="8 أحرف على الأقل"></div>
+      <div class="field full" id="username-field" hidden><label>اسم المستخدم</label><input name="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]+" placeholder="HAMO_59"></div>
+      <div class="field full"><button class="button" type="submit" id="auth-submit">تسجيل الدخول</button></div>
+    </form>
+    <p class="auth-switch"><span id="auth-switch-label">ليس لديك حساب؟</span> <button type="button" class="text-button" id="auth-mode">إنشاء حساب</button></p>
+    <p class="auth-note">الحسابات وكلمات المرور تُدار عبر Supabase Auth. لا تستخدم كلمة مرورك في أي مكان آخر.</p>
+    <div id="auth-error" class="auth-error" role="alert"></div>
+  </div></section>`;
+  let registerMode=false;
+  const modeButton=$("#auth-mode");
+  modeButton.onclick=()=>{
+    registerMode=!registerMode;
+    $("#auth-heading").textContent=registerMode?"إنشاء حساب جديد":"مرحبًا بعودتك";
+    $("#username-field").hidden=!registerMode;
+    $("#auth-switch-label").textContent=registerMode?"لديك حساب بالفعل؟":"ليس لديك حساب؟";
+    modeButton.textContent=registerMode?"تسجيل الدخول":"إنشاء حساب";
+    $("#auth-submit").textContent=registerMode?"إنشاء الحساب":"تسجيل الدخول";
+  };
+  $("#auth-form").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const fd=new FormData(e.currentTarget), button=$("#auth-submit"), error=$("#auth-error");
+    button.disabled=true; button.textContent="جارٍ الاتصال..."; error.textContent="";
+    try{
+      const payload={email:String(fd.get("email")).trim(),password:String(fd.get("password"))};
+      const result=registerMode?await api.register({...payload,username:String(fd.get("username")).trim()}):await api.login(payload);
+      if(result.confirmationRequired){error.textContent=result.message;return;}
+      localStorage.setItem("phantom_access_token",result.access_token);
+      if(result.refresh_token)localStorage.setItem("phantom_refresh_token",result.refresh_token);
+      await bootstrapAccount();
+      render();
+    }catch(err){error.textContent=err.message||"تعذر إتمام العملية";}
+    finally{button.disabled=false;button.textContent=registerMode?"إنشاء الحساب":"تسجيل الدخول";}
+  });
+}
+
+async function bootstrapAccount(){
+  const [me,rooms]=await Promise.all([api.me(),api.rooms()]);
+  state.user.coins=0;
+  state.user.diamonds=0;
+  state.transactions=[];
+  if(me.profile){
+    state.user.name=me.profile.display_name||me.profile.username||me.user.email?.split("@")[0]||"Member";
+    state.user.id=me.profile.id;
+    state.user.bio=me.profile.bio||"";
+    state.user.avatar=me.profile.avatar_url||"";
+    state.user.vip=me.profile.vip_level||0;
+  }
+  state.rooms=(rooms.rooms||[]).map(r=>({...r,host:r.host_id===state.user.id?state.user.name:"عضو",listeners:0,locked:r.is_private,createdAt:Date.parse(r.created_at)}));
+  persist();
+}
+
 function render(){
+if(!localStorage.getItem("phantom_access_token")){renderAuth();return;}
 renderChrome();
 $("#view-root").innerHTML=(views[state.route]||renderHome)();
 
@@ -151,10 +210,6 @@ case"raise-hand":
 toast("تم إرسال طلب الصعود (محاكاة)");
 break;
 
-case"toggle-mic":
-toast("الميكروفون غير متصل — سيتم ربط LiveKit لاحقًا","warning");
-break;
-
 case"gift-room":
 navigate("gifts");
 closeModal();
@@ -185,6 +240,22 @@ case"join-support":
 navigate("support");
 break;
 
+case"logout":
+disconnectLiveRoom();
+localStorage.removeItem("phantom_access_token");
+localStorage.removeItem("phantom_refresh_token");
+renderAuth();
+break;
+
+case"toggle-mic":
+toggleLiveMic().catch(err=>toast(err.message,"warning"));
+break;
+
+case"leave-room":
+disconnectLiveRoom();
+closeModal();
+break;
+
 case"check-connections":
 toast("جاري فحص الخدمات...");
 checkConnections().then(()=>{
@@ -199,19 +270,17 @@ break;
 
 });
 
-document.addEventListener("submit",e=>{
+document.addEventListener("submit",async e=>{
 
 if(e.target.id==="profile-form"){
 e.preventDefault();
 
 const fd=new FormData(e.target);
 
-state.user.name=String(fd.get("name")).trim()||state.user.name;
-state.user.bio=String(fd.get("bio")).trim();
-
-closeModal();
-render();
-toast("تم حفظ الملف محليًا");
+const display_name=String(fd.get("name")).trim()||state.user.name;
+const bio=String(fd.get("bio")).trim();
+try{await api.updateMe({display_name,bio});state.user.name=display_name;state.user.bio=bio;closeModal();render();toast("تم حفظ الملف على الخادم");}
+catch(error){toast(error.message||"تعذر حفظ الملف","warning");}
 }
 
 if(e.target.id==="room-form"){
@@ -219,24 +288,19 @@ e.preventDefault();
 
 const fd=new FormData(e.target);
 
-const room={
-id:uid("room"),
-name:String(fd.get("name")).trim(),
-host:state.user.name,
-category:String(fd.get("category")),
-icon:String(fd.get("icon")),
-description:String(fd.get("description")||""),
-listeners:1,
-locked:fd.has("locked"),
-tags:[],
-createdAt:Date.now()
-};
-
-state.rooms.unshift(room);
-
-closeModal();
-navigate("rooms");
-toast("تم إنشاء الغرفة محليًا");
+const submit=e.submitter;
+if(submit){submit.disabled=true;submit.textContent="جارٍ إنشاء الغرفة...";}
+try{
+const result=await api.createRoom({
+name:String(fd.get("name")).trim(),category:String(fd.get("category")),
+icon:String(fd.get("icon")),description:String(fd.get("description")||""),
+is_private:fd.has("locked")
+});
+const r=result.room;
+state.rooms.unshift({...r,host:state.user.name,listeners:0,locked:r.is_private,createdAt:Date.parse(r.created_at)});
+closeModal();navigate("rooms");toast("تم إنشاء الغرفة على الخادم");
+}catch(error){toast(error.message||"تعذر إنشاء الغرفة","warning");}
+finally{if(submit){submit.disabled=false;submit.textContent="إنشاء الغرفة";}}
 }
 
 if(e.target.id==="agency-form"){
@@ -350,7 +414,13 @@ toast("تم تسجيل البلاغ التجريبي");
 
 });
 
-render();
+if(localStorage.getItem("phantom_access_token")){
+  bootstrapAccount().then(()=>render()).catch(error=>{
+    console.warn("Session bootstrap failed:",error);
+    localStorage.removeItem("phantom_access_token");
+    renderAuth();
+  });
+}else{renderAuth();}
 
 checkConnections();
 
