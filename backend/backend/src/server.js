@@ -1,14 +1,14 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import {validateEnv,env,livekitConfigured} from './env.js';
 import authRoutes from './routes/auth.js';
 import roomRoutes from './routes/rooms.js';
 import {requireAuth} from './middleware/auth.js';
 import {db} from './supabase.js';
 validateEnv();
-const app=express();app.disable('x-powered-by');app.use(helmet());
+const app=express();app.set('trust proxy',1);app.disable('x-powered-by');app.use(helmet());
 const origins=env.frontendOrigin.split(',').map(x=>x.trim()).filter(Boolean);
 app.use(cors({origin:(origin,cb)=>{if(!origin||origins.includes('*')||origins.includes(origin))return cb(null,true);return cb(new Error('CORS origin not allowed'));},methods:['GET','POST','PATCH','DELETE','OPTIONS'],allowedHeaders:['Content-Type','Authorization']}));
 app.use(express.json({limit:'1mb'}));app.use(rateLimit({windowMs:60_000,limit:120,standardHeaders:'draft-8',legacyHeaders:false}));
