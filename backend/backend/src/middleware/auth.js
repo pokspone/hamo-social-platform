@@ -1,0 +1,3 @@
+import {db} from '../supabase.js';
+export async function requireAuth(req,res,next){try{const header=req.headers.authorization||'';if(!header.startsWith('Bearer '))return res.status(401).json({error:'AUTH_REQUIRED'});const token=header.slice(7);const {data,error}=await db.auth.getUser(token);if(error||!data.user)return res.status(401).json({error:'INVALID_SESSION'});const {data:profile}=await db.from('profiles').select('id,username,display_name,avatar_url,role,vip_level').eq('id',data.user.id).maybeSingle();req.user=data.user;req.profile=profile;req.accessToken=token;next();}catch(e){next(e);}}
+export function requireRole(...roles){return(req,res,next)=>{if(!req.profile||!roles.includes(req.profile.role))return res.status(403).json({error:'FORBIDDEN'});next();};}

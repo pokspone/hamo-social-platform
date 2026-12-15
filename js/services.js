@@ -42,13 +42,50 @@ export async function checkConnections() {
 }
 
 export async function apiRequest(path, options = {}) {
-  const token = localStorage.getItem("phantom_access_token");
-  const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const response = await timedFetch(`${CONFIG.API_BASE_URL}${path}`, { ...options, headers });
+  const send = async () => {
+    const token = localStorage.getItem("phantom_access_token");
+    const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return timedFetch(`${CONFIG.API_BASE_URL}${path}`, { ...options, headers });
+  };
+  let response = await send();
+  if (response.status === 401 && path !== "/v1/auth/refresh") {
+    const refreshToken = localStorage.getItem("phantom_refresh_token");
+    if (refreshToken) {
+      try {
+        const refreshed = await timedFetch(`${CONFIG.API_BASE_URL}/v1/auth/refresh`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh_token: refreshToken })
+        });
+        if (refreshed.ok) {
+          const payload = await refreshed.json();
+          localStorage.setItem("phantom_access_token", payload.session.access_token);
+          if (payload.session.refresh_token) localStorage.setItem("phantom_refresh_token", payload.session.refresh_token);
+          response = await send();
+        } else {
+          localStorage.removeItem("phantom_access_token");
+          localStorage.removeItem("phantom_refresh_token");
+        }
+      } catch {
+        localStorage.removeItem("phantom_access_token");
+        localStorage.removeItem("phantom_refresh_token");
+      }
+    }
+  }
   const raw = await response.text();
   let data; try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw }; }
-  if (!response.ok) throw new Error(data.message || data.error || `HTTP ${response.status}`);
+  if (!response.ok) {
+    const messages = {
+      INVALID_CREDENTIALS: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+      USERNAME_TAKEN: 'اسم المستخدم مستخدم بالفعل.',
+      EMAIL_ALREADY_REGISTERED: 'هذا البريد مسجل بالفعل. جرّب تسجيل الدخول.',
+      PASSWORD_REJECTED: 'كلمة المرور مرفوضة. استخدم 8 أحرف على الأقل.',
+      PROFILE_LOOKUP_FAILED: 'تعذر التحقق من اسم المستخدم. حاول مرة أخرى.',
+      AUTH_REQUIRED: 'سجّل الدخول أولاً.', INVALID_SESSION: 'انتهت جلستك. سجّل الدخول مجددًا.',
+      SESSION_REFRESH_FAILED: 'انتهت الجلسة. سجّل الدخول مرة أخرى.'
+    };
+    throw new Error(messages[data.error] || data.message || data.error || `HTTP ${response.status}`);
+  }
   return data;
 }
 
@@ -56,10 +93,9 @@ export async function apiRequest(path, options = {}) {
 // They remain dormant until matching routes are deployed on Railway.
 export const api = {
   register: (payload) => apiRequest("/v1/auth/register", { method: "POST", body: JSON.stringify(payload) }),
-  register: (payload) => apiRequest("/v1/auth/register", { method: "POST", body: JSON.stringify(payload) }),
   login: (payload) => apiRequest("/v1/auth/login", { method: "POST", body: JSON.stringify(payload) }),
   me: () => apiRequest("/v1/me"),
-  updateMe: (payload) => apiRequest("/v1/me", { method: "PATCH", body: JSON.stringify(payload) }),
+  logout: () => { localStorage.removeItem("phantom_access_token"); localStorage.removeItem("phantom_refresh_token"); },
   rooms: () => apiRequest("/v1/rooms"),
   createRoom: (payload) => apiRequest("/v1/rooms", { method: "POST", body: JSON.stringify(payload) }),
   livekitToken: (roomId) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/livekit-token`, { method: "POST" })

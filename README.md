@@ -1,63 +1,92 @@
-# PHANTOM VOICE — V0.2 foundation
+# PHANTOM VOICE — Frontend V0.2
 
-This update turns the first frontend prototype into an authenticated client with a real Supabase-backed account/profile and room directory, plus a LiveKit room-token endpoint and browser audio connection.
+واجهة عربية RTL متجاوبة لمنصة غرف صوتية اجتماعية. هذه نسخة Frontend قابلة للتشغيل والمعاينة محليًا، ومهيأة معماريًا للربط اللاحق مع API وSupabase وLiveKit.
 
-## What is connected in this delivery
+## التشغيل
 
-- Supabase Auth registration/login (passwords are handled by Supabase Auth; this app does not store plaintext passwords).
-- Authenticated API session validation.
-- Profile read/update.
-- Room creation and room listing in Supabase.
-- LiveKit token creation on the backend only, then browser connection and microphone control.
-- Health endpoint at `/health`.
+1. فك ضغط `PHANTOM-VOICE-v0.2.zip`.
+2. افتح مجلد `PHANTOM-VOICE` في محرر يدعم خادمًا محليًا أو استضف المجلد كملفات Static.
+3. افتح `index.html` عبر `http://localhost` أو رابط الاستضافة. لا تستخدم `file://` إذا كان المتصفح يمنع JavaScript Modules.
 
-## Important: configure the services before testing
+لا يحتاج المشروع إلى مفاتيح سرية أو إعداد Backend لتجربة الواجهات الحالية.
 
-### 1. Supabase database
+## الشاشات والوظائف الموجودة
 
-Open Supabase → SQL Editor and run the complete file:
+- الرئيسية: بطاقات إحصائية، اكتشاف الغرف، تصنيفات، اختصارات للمجتمع.
+- الغرف: بحث مباشر، تصفية، إنشاء غرفة، نافذة غرفة بها 12 مقعدًا، طلب صعود، أزرار المايك والهدايا والبلاغات (محاكاة).
+- الملف الشخصي: عرض الهوية وتعديل الاسم والنبذة.
+- المحفظة: رصيد محلي تجريبي، سجل عمليات، إضافة رصيد تجريبي.
+- متجر الهدايا: كتالوج واختيار هدية مع خصم تجريبي من الرصيد المحلي.
+- VIP: عرض مستويات ومزايا مقترحة.
+- الوكالات والمضيفون: عرض وإضافة وكالة تجريبية.
+- الدعم الرسمي: سجل رسائل محلي؛ لا توجد رسائل خاصة بين المستخدمين.
+- الإشعارات: عرض الإشعارات وتحديدها كمقروءة.
+- لوحة المتصدرين.
+- الإعدادات: تفضيلات محلية وإعادة ضبط بيانات العرض.
+- لوحة الإدارة: نظرة عامة، المستخدم الحالي، الغرف، الوكالات، البلاغات، الاقتصاد، وحالة الخدمات؛ حذف الغرف وتصدير بيانات العرض.
 
-`backend/backend/supabase-schema.sql`
+## حدود النسخة الحالية — مهم
 
-This creates the `profiles` and `rooms` tables, RLS policies, and the profile-on-signup trigger.
+- لا يوجد تسجيل دخول أو إنشاء حساب حقيقي.
+- لا يوجد Backend أو قاعدة بيانات مشتركة.
+- `localStorage` للتجربة على الجهاز/المتصفح فقط، ولا يصلح لحفظ أرصدة أو صلاحيات حقيقية.
+- الصوت المباشر غير مفعّل. المقاعد والمايك وطلبات الصعود مجرد واجهة حتى دمج LiveKit.
+- العملات والهدايا وVIP ليست معاملات مالية ولا تمنح مزايا حقيقية.
+- لوحة الإدارة ليست آمنة ولا يجب نشرها بوصفها لوحة مالك فعلية قبل بناء التحقق من الأدوار على الخادم.
 
-In Supabase Authentication settings, configure your Site URL and allowed redirect URLs for your Vercel domain. If email confirmation is enabled, users must confirm their email before they can log in.
+## بنية المشروع
 
-### 2. Railway backend
+- `index.html`: نقطة الدخول.
+- `css/`: رموز التصميم، المكونات، الحالات والتجاوب.
+- `js/app.js`: توجيه الشاشات والأحداث.
+- `js/store.js`: نموذج بيانات العرض والحفظ المحلي.
+- `js/ui.js`: عناصر الواجهة المشتركة والنوافذ والتنبيهات.
+- `js/modules/`: وحدات الشاشات.
 
-Set the Railway service root directory to `backend` (the folder containing `package.json`). Deploy with `npm install` and `npm start`.
+## عقود الربط المقترحة للمرحلة الخلفية
 
-Add these Railway environment variables:
+- Auth: `POST /v1/auth/register`, `POST /v1/auth/login`, `POST /v1/auth/refresh`, `POST /v1/auth/logout`.
+- Profile: `GET/PATCH /v1/me`, `POST /v1/media/avatar`, `POST /v1/media/cover`.
+- Rooms: `GET/POST /v1/rooms`, `GET /v1/rooms/:id`, `POST /v1/rooms/:id/join`, `POST /v1/rooms/:id/seat-requests`.
+- Audio: `POST /v1/rooms/:id/livekit-token`؛ يصدر الخادم رمز LiveKit بعد التحقق من العضوية والدور والمقعد.
+- Gifts/Wallet: `GET /v1/wallet`, `GET /v1/wallet/transactions`, `POST /v1/rooms/:id/gifts`؛ يجب أن تتم جميع عمليات الخصم ذريًا على الخادم.
+- Agencies: `GET/POST /v1/agencies` مع صلاحيات خادمية.
+- Support: `GET/POST /v1/support/tickets/:id/messages`.
+- Admin: مسارات منفصلة محمية بصلاحيات RBAC وسجل تدقيق.
 
-- `SUPABASE_URL` — project URL.
-- `SUPABASE_ANON_KEY` — Supabase publishable/anon key (not a service-role key).
-- `LIVEKIT_URL` — LiveKit websocket URL (`wss://...`).
-- `LIVEKIT_API_KEY` — LiveKit API key.
-- `LIVEKIT_API_SECRET` — LiveKit API secret; backend only.
-- `ALLOWED_ORIGINS` — exact Vercel production origin, e.g. `https://your-project.vercel.app`.
-- `NODE_ENV=production`
+## قبل الإطلاق
 
-Do not put `LIVEKIT_API_SECRET`, JWT secrets, or Supabase service-role keys in frontend files or GitHub.
+1. بناء Backend موثوق وتخزين كلمات المرور باستخدام Argon2id أو bcrypt مع جلسات آمنة.
+2. فرض كل الأدوار والملكية والقيود المالية على الخادم، لا في JavaScript المتصفح.
+3. إعداد سياسات RLS في Supabase ورفع الملفات عبر مسارات موثقة.
+4. إصدار LiveKit tokens من الخادم فقط، وعدم وضع مفاتيح API السرية في الواجهة.
+5. إضافة اختبارات وظيفية وأمنية، وسياسة خصوصية وشروط استخدام وإجراءات إبلاغ وحظر.
+6. اختبار Android على أحجام شاشات مختلفة، ثم إعداد حزمة Android/PWA حسب مسار النشر.
 
-After deployment, open `https://YOUR-RAILWAY-DOMAIN/health`. The JSON must report `server: online`, `database: configured`, and `livekit: configured`.
 
-### 3. Vercel frontend
+## إعدادات الاتصال V0.3
 
-Import the GitHub repository into Vercel. Set the project root to the repository root (the folder containing `index.html`). Framework preset: Other. Build command: leave empty. Output directory: `.`.
+تم إدخال إعدادات المتصفح العامة المقدمة للمشروع في `js/config.js`: عنوان Supabase ومفتاح Publishable، عنوان Railway، وعنوان LiveKit WebSocket. تمت إضافة فحص اتصال أولي في لوحة الإدارة ← النظام.
 
-In `js/config.js`, set `API_BASE_URL` to the exact Railway public domain. Keep the Supabase URL and publishable key public; they are designed for browser use with RLS enabled. Redeploy after committing the change.
+### متغيرات Railway المطلوبة (Server Variables)
 
-### 4. Verify in this order
+```env
+PORT=3000
+SUPABASE_URL=https://jweovbglwiztbtllzorj.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=ضع المفتاح السري من Supabase هنا
+LIVEKIT_URL=wss://hamo-social-platform-m43i48ty.livekit.cloud
+LIVEKIT_API_KEY=APIftEeaivuyo8b
+LIVEKIT_API_SECRET=ضع API Secret من LiveKit هنا
+JWT_SECRET=أنشئ قيمة عشوائية طويلة وفريدة
+FRONTEND_ORIGIN=https://ضع-رابط-واجهة-الاستضافة-هنا
+```
 
-1. Open the Vercel site and create an account.
-2. Confirm the email if Supabase requires it.
-3. Log in; the app should load the account and room list from the API.
-4. Create a room; confirm a row appears in Supabase → Table Editor → `rooms`.
-5. Open that room. The backend must issue a LiveKit token and the browser must request microphone permission.
-6. Test with a second real account/device to verify two-way audio.
+لا تضع `SUPABASE_SERVICE_ROLE_KEY` أو `LIVEKIT_API_SECRET` أو `JWT_SECRET` في ملفات الواجهة أو GitHub. مفتاح Supabase Publishable مخصص للواجهة، أما LiveKit API Key/Secret فيستخدمان على الخادم لإصدار رموز دخول مؤقتة.
 
-## What is NOT represented as complete yet
+### ملاحظة توافق مهمة
 
-The original project still contains prototype-only local UI for gifts, wallet/top-up, VIP purchasing, agencies, moderation dashboards, notifications, leaderboard and support. These must not be treated as real financial or moderation systems yet. No real payments, coin balances, gifting transactions, owner controls, or admin authorization workflows are implemented in this milestone. The room stage currently connects LiveKit audio but does not yet implement speaker-seat moderation, raise-hand queues, participant roster UI, or room chat.
+عنوان Railway وحده لا يثبت أن Backend الخاص بـ PHANTOM VOICE يحتوي المسارات المطلوبة. أداة الفحص تجرب `GET /health` وSupabase Auth health. كما أن عمليات `api` في `js/services.js` تفترض المسارات الموضحة في عقود V0.2؛ لن تعمل فعليًا إلا إذا كان المستودع المنشور على Railway ينفذ نفس المسارات. LiveKit لن يعمل قبل توفير API Secret على Railway ونشر مسار إصدار Token محمي.
 
-Do not sell coins or accept payments until the wallet ledger, payment provider, idempotency, refunds, audit log, and server-side authorization have been implemented and tested.
+### الاختبار
+
+انشر مجلد الواجهة على استضافة Static، افتح لوحة الإدارة ← النظام ← إعادة فحص الاتصال. إذا ظهر Backend غير متصل، تحقق من وجود مسار `/health` ومن إعداد CORS للسماح بدومين الواجهة. ظهور Supabase متصل يعني أن Auth endpoint يرد فقط، ولا يعني أن جداول التطبيق وRLS جاهزة.
