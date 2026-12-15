@@ -1,0 +1,24 @@
+/* PHANTOM VOICE — design tokens */
+:root{
+ --bg:#090711;--bg-soft:#100d1b;--surface:#151122;--surface-2:#1c1730;
+ --surface-3:#251d3b;--line:#34294a;--line-soft:#261f36;
+ --text:#f8f4ff;--muted:#aaa1bc;--subtle:#756d87;
+ --purple:#9b5cff;--purple-2:#713bd0;--pink:#db61d7;
+ --cyan:#68d9e8;--gold:#f4c76a;--green:#5de0a0;--red:#ff6f91;
+ --radius-xs:8px;--radius-sm:12px;--radius-md:17px;--radius-lg:23px;--radius-xl:30px;
+ --shadow:0 18px 55px #0008;--glow:0 0 26px #9b5cff35;
+ --content:1120px;--nav-height:76px;
+ font-family:Tahoma,Arial,sans-serif;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--bg);scroll-behavior:smooth}
+body{margin:0;min-width:320px;min-height:100vh;background:
+ radial-gradient(ellipse at 72% -18%,#3a205c55,transparent 42%),
+ radial-gradient(ellipse at -10% 48%,#28154422,transparent 38%),var(--bg);
+ color:var(--text);font-family:Tahoma,Arial,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--purple);outline-offset:3px}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+::selection{background:#9b5cff55}
