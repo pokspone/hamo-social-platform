@@ -12,12 +12,12 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@livekit/server-sdk": "^2.13.3",
     "@supabase/supabase-js": "^2.57.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^5.1.0",
     "express-rate-limit": "^8.0.1",
-    "helmet": "^8.1.0"
+    "helmet": "^8.1.0",
+    "livekit-server-sdk": "^2.13.3"
   }
 }
