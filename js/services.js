@@ -97,9 +97,5 @@ export const api = {
   logout: () => { localStorage.removeItem("phantom_access_token"); localStorage.removeItem("phantom_refresh_token"); },
   rooms: () => apiRequest("/v1/rooms"),
   createRoom: (payload) => apiRequest("/v1/rooms", { method: "POST", body: JSON.stringify(payload) }),
-  livekitToken: (roomId) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/livekit-token`, { method: "POST" }),
-  roomStage: (roomId) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/stage`),
-  requestSeat: (roomId) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/seat-requests`, { method: "POST" }),
-  decideSeatRequest: (roomId, requestId, payload) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/seat-requests/${encodeURIComponent(requestId)}/decision`, { method: "POST", body: JSON.stringify(payload) }),
-  removeSeat: (roomId, seatNo) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/seats/${seatNo}`, { method: "DELETE" })
+  livekitToken: (roomId) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/livekit-token`, { method: "POST" })
 };
