@@ -1,0 +1,28 @@
+# أوامر رفع PHANTOM VOICE V2.1 من Termux
+# 1) فك الحزمة داخل مجلد مستقل
+cd /storage/emulated/0/Download
+mkdir -p PHANTOM-VOICE-V2.1
+unzip -o PHANTOM-VOICE-V2.1-FULL.zip -d PHANTOM-VOICE-V2.1
+
+# 2) انسخ ملفات التحديث فوق نسخة Git الحالية (لا تحذف .git)
+cd /storage/emulated/0/Download/phantom-repo
+cp -a /storage/emulated/0/Download/PHANTOM-VOICE-V2.1/hamo-social-platform-main/. .
+
+# 3) راجع الملفات ثم ارفعها
+git status
+git add -A
+git commit -m "PHANTOM VOICE V2.1 phase 2 redesign"
+git push origin main
+
+# 4) إعداد Railway
+# Root Directory: backend
+# Build Command: npm ci
+# Start Command: npm start
+#
+# 5) إعداد Vercel
+# Root Directory: اتركه فارغًا (جذر المستودع)
+# Framework Preset: Other
+# Build Command: اتركه فارغًا
+# Output Directory: .
+#
+# 6) بعد اكتمال النشر افتح رابط Vercel في Chrome وثبّت التطبيق

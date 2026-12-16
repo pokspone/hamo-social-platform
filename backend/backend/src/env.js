@@ -34,9 +34,19 @@ export function validateEnv() {
   }
   try {
     const url = new URL(env.supabaseUrl);
-    if (url.protocol !== 'https:') throw new Error('SUPABASE_URL must use https://');
+    if (url.protocol !== 'https:' || !url.hostname) throw new Error('SUPABASE_URL must use https://');
   } catch {
     throw new Error('SUPABASE_URL is invalid. Use the full https://<project-ref>.supabase.co URL.');
+  }
+  // LiveKit accepts ws:// for local development and wss:// in production.
+  // Validate here so an invalid Railway variable cannot reach the browser SDK.
+  if (env.livekitUrl) {
+    try {
+      const livekit = new URL(env.livekitUrl);
+      if (!['wss:', 'ws:'].includes(livekit.protocol) || !livekit.hostname) throw new Error('Invalid LiveKit URL');
+    } catch {
+      throw new Error('LIVEKIT_URL is invalid. Use the complete wss://<your-project>.livekit.cloud address.');
+    }
   }
   if (!Number.isInteger(env.port) || env.port < 1 || env.port > 65535) {
     throw new Error('PORT must be a valid TCP port.');

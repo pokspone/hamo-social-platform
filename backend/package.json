@@ -1,16 +1,14 @@
 {
   "name": "phantom-voice-api",
-  "version": "2.0.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
-  "description": "PHANTOM VOICE production API",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
-    "check": "node --check src/server.js"
+    "start": "node backend/src/server.js",
+    "dev": "node --watch backend/src/server.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
