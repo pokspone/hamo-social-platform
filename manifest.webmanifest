@@ -1,11 +1,34 @@
 {
-  "name": "PHANTOM VOICE",
+  "id": "./",
+  "name": "PHANTOM VOICE — مجتمعك الصوتي",
   "short_name": "PHANTOM",
-  "description": "مجتمعك الصوتي",
+  "description": "مجتمع صوتي مباشر — PHANTOM VOICE",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#08070e",
+  "orientation": "portrait-primary",
+  "background_color": "#07070b",
   "theme_color": "#090711",
   "lang": "ar",
-  "dir": "rtl"
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "./assets/phantom-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/phantom-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/phantom-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }

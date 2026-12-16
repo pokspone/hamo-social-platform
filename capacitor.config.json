@@ -1,0 +1,7 @@
+{
+  "appId": "com.phantomvoice.app",
+  "appName": "PHANTOM VOICE",
+  "webDir": ".",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false }
+}
