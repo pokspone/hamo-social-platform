@@ -76,8 +76,7 @@ export async function apiRequest(path, options = {}) {
   let data; try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw }; }
   if (!response.ok) {
     const messages = {
-      INVALID_CREDENTIALS: 'البريد الإلكتروني أو كلمة المرور غير صحيحة، أو أن البريد لم يتم تأكيده.',
-      LOGIN_INPUT_INVALID: 'بيانات تسجيل الدخول غير مكتملة أو بصيغة غير صحيحة. تأكد من كتابة البريد الإلكتروني وكلمة المرور كما استخدمتهما عند إنشاء الحساب.',
+      INVALID_CREDENTIALS: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
       USERNAME_TAKEN: 'اسم المستخدم مستخدم بالفعل.',
       EMAIL_ALREADY_REGISTERED: 'هذا البريد مسجل بالفعل. جرّب تسجيل الدخول.',
       PASSWORD_REJECTED: 'كلمة المرور مرفوضة. استخدم 8 أحرف على الأقل.',
@@ -85,10 +84,7 @@ export async function apiRequest(path, options = {}) {
       AUTH_REQUIRED: 'سجّل الدخول أولاً.', INVALID_SESSION: 'انتهت جلستك. سجّل الدخول مجددًا.',
       SESSION_REFRESH_FAILED: 'انتهت الجلسة. سجّل الدخول مرة أخرى.'
     };
-    const detail = Array.isArray(data.details) && data.details.length
-      ? ' — ' + data.details.map(item => item.field ? `${item.field}: ${item.message}` : item.message || '').filter(Boolean).join('، ')
-      : '';
-    throw new Error((messages[data.error] || data.message || data.error || `HTTP ${response.status}`) + detail);
+    throw new Error(messages[data.error] || data.message || data.error || `HTTP ${response.status}`);
   }
   return data;
 }
@@ -101,5 +97,9 @@ export const api = {
   logout: () => { localStorage.removeItem("phantom_access_token"); localStorage.removeItem("phantom_refresh_token"); },
   rooms: () => apiRequest("/v1/rooms"),
   createRoom: (payload) => apiRequest("/v1/rooms", { method: "POST", body: JSON.stringify(payload) }),
-  livekitToken: (roomId) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/livekit-token`, { method: "POST" })
+  livekitToken: (roomId) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/livekit-token`, { method: "POST" }),
+  roomStage: (roomId) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/stage`),
+  requestSeat: (roomId) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/seat-requests`, { method: "POST" }),
+  decideSeatRequest: (roomId, requestId, payload) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/seat-requests/${encodeURIComponent(requestId)}/decision`, { method: "POST", body: JSON.stringify(payload) }),
+  removeSeat: (roomId, seatNo) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/seats/${seatNo}`, { method: "DELETE" })
 };
