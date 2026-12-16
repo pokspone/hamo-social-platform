@@ -46,7 +46,24 @@ r.post('/register', async (req, res, next) => {
 
 r.post('/login', async (req, res, next) => {
   try {
-    const input = credentials.parse(req.body);
+    // Login is intentionally less restrictive than registration: existing users
+    // should not be blocked by registration-only password length rules.
+    const loginSchema = z.object({
+      email: z.string().trim().email().max(254),
+      password: z.string().min(1).max(256)
+    });
+    const parsed = loginSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'LOGIN_INPUT_INVALID',
+        details: parsed.error.issues.map(issue => ({
+          field: issue.path.join('.'),
+          code: issue.code,
+          message: issue.message
+        }))
+      });
+    }
+    const input = { email: parsed.data.email.toLowerCase(), password: parsed.data.password };
     const { data, error } = await authClient.auth.signInWithPassword(input);
     if (error || !data.session) return res.status(401).json({ error: 'INVALID_CREDENTIALS' });
     return res.json({

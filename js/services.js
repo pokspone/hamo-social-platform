@@ -76,7 +76,8 @@ export async function apiRequest(path, options = {}) {
   let data; try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw }; }
   if (!response.ok) {
     const messages = {
-      INVALID_CREDENTIALS: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+      INVALID_CREDENTIALS: 'البريد الإلكتروني أو كلمة المرور غير صحيحة، أو أن البريد لم يتم تأكيده.',
+      LOGIN_INPUT_INVALID: 'بيانات تسجيل الدخول غير مكتملة أو بصيغة غير صحيحة. تأكد من كتابة البريد الإلكتروني وكلمة المرور كما استخدمتهما عند إنشاء الحساب.',
       USERNAME_TAKEN: 'اسم المستخدم مستخدم بالفعل.',
       EMAIL_ALREADY_REGISTERED: 'هذا البريد مسجل بالفعل. جرّب تسجيل الدخول.',
       PASSWORD_REJECTED: 'كلمة المرور مرفوضة. استخدم 8 أحرف على الأقل.',
@@ -84,7 +85,10 @@ export async function apiRequest(path, options = {}) {
       AUTH_REQUIRED: 'سجّل الدخول أولاً.', INVALID_SESSION: 'انتهت جلستك. سجّل الدخول مجددًا.',
       SESSION_REFRESH_FAILED: 'انتهت الجلسة. سجّل الدخول مرة أخرى.'
     };
-    throw new Error(messages[data.error] || data.message || data.error || `HTTP ${response.status}`);
+    const detail = Array.isArray(data.details) && data.details.length
+      ? ' — ' + data.details.map(item => item.field ? `${item.field}: ${item.message}` : item.message || '').filter(Boolean).join('، ')
+      : '';
+    throw new Error((messages[data.error] || data.message || data.error || `HTTP ${response.status}`) + detail);
   }
   return data;
 }
