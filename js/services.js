@@ -82,7 +82,16 @@ export async function apiRequest(path, options = {}) {
       PASSWORD_REJECTED: 'كلمة المرور مرفوضة. استخدم 8 أحرف على الأقل.',
       PROFILE_LOOKUP_FAILED: 'تعذر التحقق من اسم المستخدم. حاول مرة أخرى.',
       AUTH_REQUIRED: 'سجّل الدخول أولاً.', INVALID_SESSION: 'انتهت جلستك. سجّل الدخول مجددًا.',
-      SESSION_REFRESH_FAILED: 'انتهت الجلسة. سجّل الدخول مرة أخرى.'
+      SESSION_REFRESH_FAILED: 'انتهت الجلسة. سجّل الدخول مرة أخرى.',
+      ROOM_NOT_FOUND: 'الغرفة غير موجودة أو تم إغلاقها.', ROOM_INVITE_REQUIRED: 'هذه الغرفة خاصة وتحتاج إلى دعوة.',
+      HOST_ONLY: 'هذا الإجراء متاح لمضيف الغرفة فقط.', HOST_ALREADY_ON_STAGE: 'أنت المضيف بالفعل على المنصة.',
+      STAGE_FULL: 'اكتملت المقاعد الصوتية.', REQUEST_ALREADY_PENDING: 'لديك طلب صعود قيد الانتظار.',
+      REQUEST_NOT_PENDING: 'طلب الصعود لم يعد متاحًا.', SEAT_OCCUPIED: 'هذا المقعد تم شغله بالفعل.',
+      INSUFFICIENT_BALANCE: 'رصيدك غير كافٍ لإرسال هذه الهدية.', GIFT_NOT_AVAILABLE: 'هذه الهدية غير متاحة حاليًا.',
+      RECEIVER_NOT_IN_ROOM: 'المستلم ليس داخل الغرفة.', PRIVATE_ROOMS_NOT_ENABLED: 'الغرف الخاصة لم تُفعّل بعد.',
+      DATABASE_SCHEMA_MISMATCH: 'بنية قاعدة البيانات لا تطابق إصدار السيرفر. نفّذ ترحيل V1.3.',
+      DATABASE_FUNCTION_NOT_FOUND: 'دوال قاعدة البيانات غير مثبتة. نفّذ ملف phase4-production-repair.sql.',
+      INVALID_IDENTIFIER: 'معرّف غير صالح. حدّث الصفحة وحاول مجددًا.'
     };
     throw new Error(messages[data.error] || data.message || data.error || `HTTP ${response.status}`);
   }
@@ -97,6 +106,7 @@ export const api = {
   logout: () => { localStorage.removeItem("phantom_access_token"); localStorage.removeItem("phantom_refresh_token"); },
   rooms: () => apiRequest("/v1/rooms"),
   createRoom: (payload) => apiRequest("/v1/rooms", { method: "POST", body: JSON.stringify(payload) }),
+  closeRoom: (roomId) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}`, { method: 'DELETE' }),
   livekitToken: (roomId) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/livekit-token`, { method: "POST" })
 };
 

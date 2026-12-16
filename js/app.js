@@ -1,9 +1,9 @@
 import {state,restore,persist,reset,uid,logTransaction,notify} from "./store.js";
 import {$,toast,renderChrome,openModal,closeModal,escapeHTML,formatNumber} from "./ui.js";
 import {renderHome,bindHome} from "./modules/home.js";
-import {renderRooms,bindRooms,openRoom,requestRoomSeat,toggleLiveMic,disconnectLiveRoom,openGiftPicker} from "./models/rooms.js";
+import {renderRooms,bindRooms,openRoom,requestRoomSeat,toggleLiveMic,disconnectLiveRoom,openGiftPicker,leaveCurrentRoom} from "./models/rooms.js";
 import {renderProfile,editProfile} from "./modules/profile.js";
-import {renderWallet,demoTopup} from "./modules/wallet.js";
+import {renderWallet,bindWallet,demoTopup} from "./modules/wallet.js";
 import {renderVIP} from "./modules/vip.js";
 import {renderAgencies,renderHosts,addAgency} from "./modules/agency.js";
 import {renderAdmin,bindAdmin} from "./modules/admin.js";
@@ -16,31 +16,33 @@ let authenticated = false;
 let authMode = "login";
 let authBusy = false;
 const views={home:renderHome,rooms:renderRooms,messages:renderMessages,vip:renderVIP,profile:renderProfile,wallet:renderWallet,agencies:renderAgencies,hosts:renderHosts,admin:renderAdmin,gifts:renderGifts,notifications:renderNotifications,settings:renderSettings,leaderboard:renderLeaderboard,support:renderSupport};
-function render(){if(!authenticated){$("#desktop-sidebar").innerHTML="";$("#topbar").innerHTML="";$("#bottom-nav").innerHTML="";$("#view-root").innerHTML=renderAuth(authMode);return;}renderChrome();$("#view-root").innerHTML=(views[state.route]||renderHome)();if(state.route==="home")bindHome();if(state.route==="rooms")bindRooms();if(state.route==="admin")bindAdmin();persist();}
+function render(){if(!authenticated){$("#desktop-sidebar").innerHTML="";$("#topbar").innerHTML="";$("#bottom-nav").innerHTML="";$("#view-root").innerHTML=renderAuth(authMode);return;}renderChrome();$("#view-root").innerHTML=(views[state.route]||renderHome)();if(state.route==="home")bindHome();if(state.route==="rooms")bindRooms();if(state.route==="wallet")bindWallet();if(state.route==="admin")bindAdmin();persist();}
 function navigate(route){state.route=route;render();window.scrollTo({top:0,behavior:"smooth"});}
 window.addEventListener("phantom:navigate",e=>navigate(e.detail));
 window.addEventListener("phantom:open-room",e=>openRoom(e.detail));
 window.addEventListener("phantom:open-room-gifts",()=>openGiftPicker().catch(err=>toast(err.message,"error")));
-function createRoomModal(){openModal("إنشاء غرفة صوتية",`<form id="room-form" class="form-grid"><div class="field full"><label>اسم الغرفة</label><input name="name" maxlength="36" required placeholder="اكتب اسم الغرفة"></div><div class="field"><label>التصنيف</label><select name="category"><option>دردشة</option><option>موسيقى</option><option>تعارف</option><option>ألعاب</option></select></div><div class="field"><label>الأيقونة</label><select name="icon"><option>🎙️</option><option>🎧</option><option>🎵</option><option>🎮</option><option>🌙</option><option>💬</option></select></div><div class="field full"><label>وصف الغرفة</label><textarea name="description" maxlength="120" placeholder="اكتب وصفًا مختصرًا"></textarea></div><label class="check-row full"><input type="checkbox" name="locked"> غرفة خاصة (تجريبي)</label><div class="field full"><button class="button" type="submit">إنشاء الغرفة</button></div></form>`);}
+function createRoomModal(){openModal("إنشاء غرفة صوتية",`<form id="room-form" class="form-grid"><div class="field full"><label>اسم الغرفة</label><input name="name" maxlength="36" required placeholder="اكتب اسم الغرفة"></div><div class="field"><label>التصنيف</label><select name="category"><option>دردشة</option><option>موسيقى</option><option>تعارف</option><option>ألعاب</option></select></div><div class="field"><label>الأيقونة</label><select name="icon"><option>🎙️</option><option>🎧</option><option>🎵</option><option>🎮</option><option>🌙</option><option>💬</option></select></div><div class="field full"><label>وصف الغرفة</label><textarea name="description" maxlength="120" placeholder="اكتب وصفًا مختصرًا"></textarea></div><p class="notice-box full">الغرف الخاصة قيد التطوير؛ إنشاء الغرف العامة متاح الآن.</p><div class="field full"><button class="button" type="submit">إنشاء الغرفة</button></div></form>`);}
 document.addEventListener("click",e=>{
  const authModeButton=e.target.closest("[data-auth-mode]");
  if(authModeButton){authMode=authModeButton.dataset.authMode;render();return;}
  const route=e.target.closest("[data-route]");if(route){navigate(route.dataset.route);return;}
  const action=e.target.closest("[data-action]")?.dataset.action;if(!action)return;
  switch(action){
-  case"close-modal":closeModal();break;
+  case"close-modal":if(document.querySelector("#room-modal-content")){leaveCurrentRoom().catch(()=>{});}closeModal();break;
+  case"close-gift-picker":document.querySelector("#room-gift-panel")?.remove();break;
   case"create-room":createRoomModal();break;
   case"notifications":navigate("notifications");break;
   case"wallet":navigate("wallet");break;
+  case"refresh-wallet":bindWallet();break;
   case"edit-profile":editProfile();break;
-  case"demo-topup":demoTopup();break;
+  case"demo-topup":toast("الشحن الحقيقي غير مفعّل بعد؛ لن نضيف رصيدًا وهميًا.","warning");break;
   case"wallet-history":navigate("wallet");document.querySelector("#transaction-list")?.scrollIntoView({behavior:"smooth"});break;
   case"add-agency":addAgency();break;
   case"raise-hand":requestRoomSeat().catch(err=>toast(err.message,"error"));break;
   case"toggle-mic":toggleLiveMic().catch(err=>toast(err.message,"error"));break;
   case"gift-room":window.dispatchEvent(new CustomEvent("phantom:open-room-gifts"));break;
-  case"leave-room":disconnectLiveRoom().then(()=>closeModal());break;
-  case"vip-info":toast("مزايا العضويات تجريبية وسيتم ضبطها من الخادم لاحقًا");break;
+  case"leave-room":leaveCurrentRoom().then(()=>closeModal()).catch(err=>toast(err.message,"error"));break;
+  case"vip-info":toast("اشتراكات VIP والدفع لم يتم ربطهما بعد.","warning");break;
   case"support":navigate("support");break;
   case"mark-read":state.notifications.forEach(n=>n.read=true);render();toast("تم تحديد الإشعارات كمقروءة");break;
   case"reset-demo":if(confirm("هل تريد إعادة ضبط بيانات العرض المحلية؟")){reset();location.reload();}break;

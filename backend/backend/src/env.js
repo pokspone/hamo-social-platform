@@ -15,7 +15,7 @@ const anonKey = first(
 export const env = Object.freeze({
   port: Number(process.env.PORT || 3000),
   nodeEnv: process.env.NODE_ENV || 'production',
-  frontendOrigin: process.env.FRONTEND_ORIGIN || '*',
+  frontendOrigin: (process.env.FRONTEND_ORIGIN || '*').trim(),
   supabaseUrl,
   serviceRole,
   anonKey,
