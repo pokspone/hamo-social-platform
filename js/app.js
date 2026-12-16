@@ -1,7 +1,7 @@
 import {state,restore,persist,reset,uid,logTransaction,notify} from "./store.js";
 import {$,toast,renderChrome,openModal,closeModal,escapeHTML,formatNumber} from "./ui.js";
 import {renderHome,bindHome} from "./modules/home.js";
-import {renderRooms,bindRooms,openRoom} from "./modules/rooms.js";
+import {renderRooms,bindRooms,openRoom,requestRoomSeat,toggleLiveMic,disconnectLiveRoom,openGiftPicker} from "./models/rooms.js";
 import {renderProfile,editProfile} from "./modules/profile.js";
 import {renderWallet,demoTopup} from "./modules/wallet.js";
 import {renderVIP} from "./modules/vip.js";
@@ -20,6 +20,7 @@ function render(){if(!authenticated){$("#desktop-sidebar").innerHTML="";$("#topb
 function navigate(route){state.route=route;render();window.scrollTo({top:0,behavior:"smooth"});}
 window.addEventListener("phantom:navigate",e=>navigate(e.detail));
 window.addEventListener("phantom:open-room",e=>openRoom(e.detail));
+window.addEventListener("phantom:open-room-gifts",()=>openGiftPicker().catch(err=>toast(err.message,"error")));
 function createRoomModal(){openModal("إنشاء غرفة صوتية",`<form id="room-form" class="form-grid"><div class="field full"><label>اسم الغرفة</label><input name="name" maxlength="36" required placeholder="اكتب اسم الغرفة"></div><div class="field"><label>التصنيف</label><select name="category"><option>دردشة</option><option>موسيقى</option><option>تعارف</option><option>ألعاب</option></select></div><div class="field"><label>الأيقونة</label><select name="icon"><option>🎙️</option><option>🎧</option><option>🎵</option><option>🎮</option><option>🌙</option><option>💬</option></select></div><div class="field full"><label>وصف الغرفة</label><textarea name="description" maxlength="120" placeholder="اكتب وصفًا مختصرًا"></textarea></div><label class="check-row full"><input type="checkbox" name="locked"> غرفة خاصة (تجريبي)</label><div class="field full"><button class="button" type="submit">إنشاء الغرفة</button></div></form>`);}
 document.addEventListener("click",e=>{
  const authModeButton=e.target.closest("[data-auth-mode]");
@@ -35,9 +36,10 @@ document.addEventListener("click",e=>{
   case"demo-topup":demoTopup();break;
   case"wallet-history":navigate("wallet");document.querySelector("#transaction-list")?.scrollIntoView({behavior:"smooth"});break;
   case"add-agency":addAgency();break;
-  case"raise-hand":toast("تم إرسال طلب الصعود (محاكاة)");break;
-  case"toggle-mic":toast("الميكروفون غير متصل — سيتم ربط LiveKit لاحقًا","warning");break;
-  case"gift-room":navigate("gifts");closeModal();break;
+  case"raise-hand":requestRoomSeat().catch(err=>toast(err.message,"error"));break;
+  case"toggle-mic":toggleLiveMic().catch(err=>toast(err.message,"error"));break;
+  case"gift-room":window.dispatchEvent(new CustomEvent("phantom:open-room-gifts"));break;
+  case"leave-room":disconnectLiveRoom().then(()=>closeModal());break;
   case"vip-info":toast("مزايا العضويات تجريبية وسيتم ضبطها من الخادم لاحقًا");break;
   case"support":navigate("support");break;
   case"mark-read":state.notifications.forEach(n=>n.read=true);render();toast("تم تحديد الإشعارات كمقروءة");break;
@@ -60,7 +62,8 @@ document.addEventListener("submit",async e=>{
   return;
  }
  if(e.target.id==="profile-form"){e.preventDefault();const fd=new FormData(e.target);state.user.name=String(fd.get("name")).trim()||state.user.name;state.user.bio=String(fd.get("bio")).trim();closeModal();render();toast("تم حفظ الملف محليًا");}
- if(e.target.id==="room-form"){e.preventDefault();const fd=new FormData(e.target);const room={id:uid("room"),name:String(fd.get("name")).trim(),host:state.user.name,category:String(fd.get("category")),icon:String(fd.get("icon")),description:String(fd.get("description")||""),listeners:1,locked:fd.has("locked"),tags:[],createdAt:Date.now()};state.rooms.unshift(room);closeModal();navigate("rooms");toast("تم إنشاء الغرفة محليًا");}
+ if(e.target.id==="room-form"){e.preventDefault();const fd=new FormData(e.target);try{const result=await api.createRoom({name:String(fd.get("name")).trim(),category:String(fd.get("category")),icon:String(fd.get("icon")),description:String(fd.get("description")||""),isPrivate:fd.has("locked")});closeModal();const room={...result.room,host:state.user.name,listeners:0,locked:result.room.is_private};state.rooms.unshift(room);navigate("rooms");toast("تم إنشاء الغرفة على الخادم","success");}catch(err){toast(err.message||"تعذر إنشاء الغرفة","error");}}
+ if(e.target.id==="live-gift-form"){e.preventDefault();}
  if(e.target.id==="agency-form"){e.preventDefault();const fd=new FormData(e.target);state.agencies.push({id:uid("agency"),name:String(fd.get("name")).trim(),agent:String(fd.get("agent")).trim(),hosts:0,status:"تجريبية",earned:"0",createdAt:Date.now()});closeModal();navigate("agencies");toast("تمت إضافة الوكالة محليًا");}
  if(e.target.id==="support-form"){e.preventDefault();const fd=new FormData(e.target);state.support.push({id:uid("msg"),from:"user",text:String(fd.get("message")).trim(),date:Date.now()});state.support.push({id:uid("msg"),from:"system",text:"تم استلام رسالتك التجريبية. هذه الواجهة غير متصلة بفريق دعم حقيقي بعد.",date:Date.now()});persist();render();toast("تم إرسال الرسالة في سجل العرض");}
 });

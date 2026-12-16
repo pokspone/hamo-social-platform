@@ -99,3 +99,14 @@ export const api = {
   createRoom: (payload) => apiRequest("/v1/rooms", { method: "POST", body: JSON.stringify(payload) }),
   livekitToken: (roomId) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/livekit-token`, { method: "POST" })
 };
+
+// V1.2 authenticated live-room and economy operations.
+Object.assign(api, {
+  roomStage: (roomId) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/stage`),
+  requestSeat: (roomId) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/seat-requests`, { method: 'POST' }),
+  acceptSeat: (roomId, requestId, seatNo) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/seat-requests/${encodeURIComponent(requestId)}/accept`, { method: 'POST', body: JSON.stringify({ seatNo }) }),
+  leaveSeat: (roomId) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/seats/me`, { method: 'DELETE' }),
+  roomGifts: (roomId) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/gifts`),
+  sendRoomGift: (roomId, receiverId, giftId, quantity = 1) => apiRequest(`/v1/rooms/${encodeURIComponent(roomId)}/gifts`, { method: 'POST', body: JSON.stringify({ receiverId, giftId, quantity }) }),
+  wallet: () => apiRequest('/v1/wallet')
+});
