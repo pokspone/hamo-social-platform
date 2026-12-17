@@ -1,0 +1,37 @@
+PHANTOM VOICE Backend V1.2 — أوامر Termux
+
+1) انتقل إلى مجلد Download:
+cd /storage/emulated/0/Download
+
+2) فك ZIP التحديث (بعد تنزيله من المحادثة):
+unzip -o PHANTOM-VOICE-BACKEND-V1.2.zip -d .
+
+3) ادخل جذر المستودع الموجود داخل الأرشيف:
+cd /storage/emulated/0/Download/hamo-social-platform-main
+
+4) راجع المسار قبل الرفع:
+ls backend/backend/package.json
+ls backend/backend/src/routes/admin.js
+
+5) اربط المستودع الحالي إن لم يكن مربوطًا بالفعل:
+git remote -v
+# لو لم يظهر origin، أضفه برابط مستودعك الصحيح:
+# git remote add origin https://github.com/USERNAME/REPOSITORY.git
+
+6) ارفع التحديث:
+git add backend/backend/src/server.js backend/backend/src/routes/admin.js backend/backend/RELEASE-V1.2-AR.md UPLOAD-BACKEND-V1.2-TERMUX-AR.txt
+git commit -m "PHANTOM VOICE backend v1.2 profile and admin overview APIs"
+git pull --rebase origin main
+git push origin main
+
+7) إعداد Railway:
+- Service > Settings > Root Directory = /backend/backend
+- Start Command = npm start
+- لا تغيّر متغيرات البيئة الحالية.
+- انتظر اكتمال Deploy.
+
+8) فحص الصحة من المتصفح:
+افتح https://YOUR-RAILWAY-DOMAIN/health
+المتوقع: ok=true و database=online.
+
+إذا ظهر تعارض Git أو فشل Deploy: توقف وأرسل أول رسالة خطأ كاملة. لا تستخدم force push ولا تحذف النسخة القديمة.

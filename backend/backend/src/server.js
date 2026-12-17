@@ -6,6 +6,7 @@ import {validateEnv,env,livekitConfigured} from './env.js';
 import authRoutes from './routes/auth.js';
 import roomRoutes from './routes/rooms.js';
 import walletRoutes from './routes/wallet.js';
+import adminRoutes from './routes/admin.js';
 import {requireAuth} from './middleware/auth.js';
 import {db} from './supabase.js';
 validateEnv();
@@ -14,7 +15,14 @@ const origins=env.frontendOrigin.split(',').map(x=>x.trim().replace(/\/$/, '')).
 app.use(cors({origin:(origin,cb)=>{const normalized=origin?.replace(/\/$/,'');if(!origin||origins.includes('*')||origins.includes(normalized))return cb(null,true);console.warn('[cors-blocked]',origin);return cb(null,false);},methods:['GET','POST','PATCH','DELETE','OPTIONS'],allowedHeaders:['Content-Type','Authorization'],optionsSuccessStatus:204}));
 app.use(express.json({limit:'1mb'}));app.use(rateLimit({windowMs:60_000,limit:120,standardHeaders:'draft-8',legacyHeaders:false}));
 app.get('/health',async(req,res)=>{try{const {error}=await db.from('profiles').select('id').limit(1);if(error)throw error;return res.status(200).json({ok:true,service:'phantom-voice-api',database:'online',livekit:livekitConfigured?'configured':'not_configured',time:new Date().toISOString()});}catch(error){console.error('[health-check]',error?.message||error);return res.status(503).json({ok:false,service:'phantom-voice-api',database:'unavailable',livekit:livekitConfigured?'configured':'not_configured'});}});
-app.use('/v1/auth',authRoutes);app.get('/v1/me',requireAuth,(req,res)=>res.json({user:{id:req.user.id,email:req.user.email},profile:req.profile}));app.use('/v1/rooms',roomRoutes);app.use('/v1/wallet',walletRoutes);
+app.use('/v1/auth',authRoutes);app.get('/v1/me',requireAuth,(req,res)=>res.json({user:{id:req.user.id,email:req.user.email},profile:req.profile}));
+app.patch('/v1/me',requireAuth,async(req,res,next)=>{try{
+  const {z}=await import('zod');
+  const input=z.object({displayName:z.string().trim().min(2).max(40),bio:z.string().trim().max(160).default('')}).strict().parse(req.body);
+  const {data,error}=await db.from('profiles').update({display_name:input.displayName,bio:input.bio,updated_at:new Date().toISOString()}).eq('id',req.user.id).select('id,username,display_name,avatar_url,bio,role,vip_level,updated_at').single();
+  if(error)throw error;
+  res.json({profile:data});
+}catch(error){next(error);}});app.use('/v1/rooms',roomRoutes);app.use('/v1/wallet',walletRoutes);app.use('/v1/admin',adminRoutes);
 app.use((req,res)=>res.status(404).json({error:'NOT_FOUND'}));
 app.use((err,req,res,next)=>{if(err?.name==='ZodError')return res.status(400).json({error:'VALIDATION_ERROR',details:err.issues});if(err?.status)return res.status(err.status).json({error:err.code||err.message});console.error('[api-error]',{path:req.originalUrl,code:err?.code,message:err?.message,details:err?.details,hint:err?.hint});const known={'23505':'RESOURCE_ALREADY_EXISTS','23503':'RELATED_RECORD_NOT_FOUND','22P02':'INVALID_IDENTIFIER','42703':'DATABASE_SCHEMA_MISMATCH',PGRST202:'DATABASE_FUNCTION_NOT_FOUND',PGRST204:'DATABASE_COLUMN_NOT_FOUND'};const code=known[err?.code]||'INTERNAL_SERVER_ERROR';res.status(500).json({error:code,requestId:req.headers['x-request-id']||null});});
 app.listen(env.port,'0.0.0.0',()=>console.log(`PHANTOM VOICE API listening on ${env.port}`));
